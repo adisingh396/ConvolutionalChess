@@ -1,56 +1,62 @@
+#!/usr/bin/env python3
 import chess
-import numpy as np
+
 class State(object):
-    def __init__(self, board=None): # initializer
-        if board is None:
-            self.board = chess.Board()
-        else:
-            self.board = board
+  def __init__(self, board=None):
+    if board is None:
+      self.board = chess.Board()
+    else:
+      self.board = board
 
-    def serialize(self): # translator
-        # board state to 320 bits conversion
-        assert self.board.is_valid()
-        bstate =np.zeros(64, np.uint8)
-        piece_map = {"P":1, "N":2, "B":3, "R":4, "Q":5, "K":6,\
-                             "p":9, "n":10, "b":11, "r":12, "q":13, "k":14}
-        for i in range(64):
-            piece = self.board.piece_at(i)
-            if piece is not None:
-                bstate[i] = piece_map[piece.symbol()]
-        # changing the number of rook from 4 to 7 (can castle)
-        if self.board.has_queenside_castling_rights(chess.WHITE) and bstate[0] == 4:
-            bstate[0] = 7
-        if self.board.has_kingside_castling_rights(chess.WHITE) and bstate[7] == 4:
-            bstate[7] = 7
-        if self.board.has_queenside_castling_rights(chess.BLACK) and bstate[56] == 12:
-            bstate[56] = 15
-        if self.board.has_kingside_castling_rights(chess.BLACK) and bstate[63] == 12:
-            bstate[63] = 15
-        if self.board.ep_square is not None: 
-            if bstate[self.board.ep_square] == 0:
-                bstate[self.board.ep_square] = 8
-        bstate = bstate.reshape(8,8)
-        # 1 2 3 4 5 6 <7 (castling white)> 8(en pessant) 9 10 11 12 13 14 <15 (castling black)> <16 (whose chance)>
-        # binary state
-        state = np.zeros((5,8,8), np.uint8)
+  def key(self):
+    return (self.board.board_fen(), self.board.turn, self.board.castling_rights, self.board.ep_square)
 
-        # columns converted to 4 bit binary 
-        state[0] = (bstate>>3)&1
-        state[1] = (bstate>>2)&1
-        state[2] = (bstate>>1)&1
-        state[3] = (bstate>>0)&1
-        # 4th column is whose turn it is
-        state[4] = int(self.board.turn)
+  def serialize(self):
+    import numpy as np
+    assert self.board.is_valid()
 
-        return state
-    
-    def path(self): # path shower
-        return list(self.board.legal_moves)
-    
-    def value(self): # brain
-        # neural network
-        return 0
-    
-if __name__=="__main__":
-    s= State()
-    print(s.edges())
+    bstate = np.zeros(64, np.uint8)
+    for i in range(64):
+      pp = self.board.piece_at(i)
+      if pp is not None:
+        #print(i, pp.symbol())
+        bstate[i] = {"P": 1, "N": 2, "B": 3, "R": 4, "Q": 5, "K": 6, \
+                     "p": 9, "n":10, "b":11, "r":12, "q":13, "k": 14}[pp.symbol()]
+    if self.board.has_queenside_castling_rights(chess.WHITE):
+      assert bstate[0] == 4
+      bstate[0] = 7
+    if self.board.has_kingside_castling_rights(chess.WHITE):
+      assert bstate[7] == 4
+      bstate[7] = 7
+    if self.board.has_queenside_castling_rights(chess.BLACK):
+      assert bstate[56] == 8+4
+      bstate[56] = 8+7
+    if self.board.has_kingside_castling_rights(chess.BLACK):
+      assert bstate[63] == 8+4
+      bstate[63] = 8+7
+
+    if self.board.ep_square is not None:
+      assert bstate[self.board.ep_square] == 0
+      bstate[self.board.ep_square] = 8
+    bstate = bstate.reshape(8,8)
+
+    # binary state
+    state = np.zeros((5,8,8), np.uint8)
+
+    # 0-3 columns to binary
+    state[0] = (bstate>>3)&1
+    state[1] = (bstate>>2)&1
+    state[2] = (bstate>>1)&1
+    state[3] = (bstate>>0)&1
+
+    # 4th column is who's turn it is
+    state[4] = (self.board.turn*1.0)
+
+    # 257 bits according to readme
+    return state
+
+  def edges(self):
+    return list(self.board.legal_moves)
+
+if __name__ == "__main__":
+  s = State()
