@@ -48,3 +48,11 @@ Extra State:
 * Activation functions (Relu, tanh)
 * Layers 
 * Optimizers (Adam)
+
+### Web Interface
+* Play vs computer or watch AI play itself
+* Drag and drop pieces on the board
+
+### Training
+* Train on PGN files from chess databases
+* Convolutional neural network for board evaluation
