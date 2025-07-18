@@ -56,3 +56,4 @@ Extra State:
 ### Training
 * Train on PGN files from chess databases
 * Convolutional neural network for board evaluation
+* Alpha-beta pruning with beam search
