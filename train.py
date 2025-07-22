@@ -102,4 +102,4 @@ if __name__ == "__main__":
       num_loss += 1
 
     print("%3d: %f" % (epoch, all_loss/num_loss))
-    torch.save(model.state_dict(), "nets/value.pth")
+    torch.save(model.state_dict(), "models/chess_value.pth")
